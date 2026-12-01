@@ -61,8 +61,11 @@ Public Sub ActualizarCalendario()
     Dim totales() As Long
     Dim porFecha As Object, festivos As Object
     Dim fila0 As Long, col0 As Long
+    Dim eventosPrevios As Boolean
 
     On Error GoTo ErrHandler
+    eventosPrevios = Application.EnableEvents
+    Application.EnableEvents = False
     Application.ScreenUpdating = False
 
     Set wsC = ThisWorkbook.Worksheets("Calendario")
@@ -122,21 +125,40 @@ Public Sub ActualizarCalendario()
 
 Salida:
     Application.ScreenUpdating = True
+    Application.EnableEvents = eventosPrevios
     Exit Sub
 
 ErrHandler:
     Application.ScreenUpdating = True
+    Application.EnableEvents = eventosPrevios
     Avisar "Se ha producido un error al actualizar el calendario: " & Err.Description
 End Sub
 
 ' ============================================================================
 '  IMPRESION
 ' ============================================================================
+' Abre la vista de impresión de Excel sobre la hoja indicada: alli se ve la
+' previsualizacion y se elige impresora (o "Microsoft Print to PDF"), formato,
+' orientacion, etc. Si la vista moderna no esta disponible, usa la clasica.
+Private Sub MostrarImpresion(ws As Worksheet)
+    Dim vistaModerna As Boolean
+
+    ws.Activate
+    On Error Resume Next
+    Application.CommandBars.ExecuteMso "FilePrint"
+    vistaModerna = (Err.Number = 0)
+    Err.Clear
+    If Not vistaModerna Then
+        ws.PrintPreview
+    End If
+    On Error GoTo 0
+End Sub
+
 Public Sub ImprimirAnio()
     On Error GoTo ErrHandler
     ActualizarCalendario
     ConfigurarPaginaAnio ThisWorkbook.Worksheets("Calendario")
-    If Not gSilencioso Then ThisWorkbook.Worksheets("Calendario").PrintOut
+    If Not gSilencioso Then MostrarImpresion ThisWorkbook.Worksheets("Calendario")
     Exit Sub
 ErrHandler:
     Avisar "No se ha podido imprimir: " & Err.Description
@@ -189,7 +211,7 @@ Public Sub ImprimirMes(Optional ByVal mesPrefijado As Long = 0)
     Set wsI = HojaImpresion()
     PrepararHojaImpresion wsI, anio, m, nombres, letras, colores, numU, totales, porFecha, festivos
 
-    If Not gSilencioso Then wsI.PrintOut
+    If Not gSilencioso Then MostrarImpresion wsI
     Exit Sub
 
 ErrHandler:
@@ -266,34 +288,8 @@ Private Sub PrepararHojaImpresion(wsI As Worksheet, ByVal anio As Long, ByVal me
         wsI.Rows(fila).RowHeight = 22
     Next i
 
-    ' --- chips de festivo y fin de semana ---
-    fila = 2 + filasLeyenda
-    Set rng = wsI.Range(wsI.Cells(fila, 1), wsI.Cells(fila, 3))
-    rng.Merge
-    rng.Value = "Festivo"
-    rng.Interior.Pattern = xlSolid
-    rng.Interior.Color = RGB(248, 210, 210)
-    rng.HorizontalAlignment = xlCenter
-    rng.VerticalAlignment = xlCenter
-    rng.Font.Name = "Calibri"
-    rng.Font.Size = 10
-    rng.Font.Bold = True
-    rng.Font.Color = RGB(192, 0, 0)
-
-    Set rng = wsI.Range(wsI.Cells(fila, 5), wsI.Cells(fila, 7))
-    rng.Merge
-    rng.Value = "Fin de semana"
-    rng.Interior.Pattern = xlSolid
-    rng.Interior.Color = RGB(235, 235, 240)
-    rng.HorizontalAlignment = xlCenter
-    rng.VerticalAlignment = xlCenter
-    rng.Font.Name = "Calibri"
-    rng.Font.Size = 10
-    rng.Font.Color = RGB(89, 89, 89)
-    wsI.Rows(fila).RowHeight = 20
-
     ' --- bloque del mes (banda, cabecera y semanas) ---
-    fila0 = fila + 2
+    fila0 = 2 + filasLeyenda + 1
     PintarMes wsI, anio, mes, fila0, 1, porFecha, festivos, letras, colores
 
     ' --- configuracion de pagina ---

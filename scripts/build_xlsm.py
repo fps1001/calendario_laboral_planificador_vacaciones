@@ -143,41 +143,31 @@ def preparar_calendario(excel, ws):
     rng(ws, "B2:B2").Borders.Color = ole_rgb(191, 142, 0)
     rng(ws, "B2:B2").Borders.Weight = 2
 
-    crear_boton(excel, ws, "D2", 150, "Actualizar calendario", "ActualizarCalendario", AZUL_MEDIO)
-    crear_boton(excel, ws, "G2", 110, "Imprimir año", "ImprimirAnio", ole_rgb(112, 173, 71))
-    crear_boton(excel, ws, "I2", 115, "Imprimir mes…", "ImprimirMes", ole_rgb(237, 125, 49))
+    # botones: posicion fija y comprobada para que no se solapen entre ellos
+    top = rng(ws, "D2").Top + 2
+    alto = rng(ws, "D2").Height - 4
+    limite = rng(ws, "W2").Left + rng(ws, "W2").Width - 6
+    x = rng(ws, "D2").Left + 2
+    for ancho, texto, macro, color in (
+        (155, "Actualizar calendario", "ActualizarCalendario", AZUL_MEDIO),
+        (125, "Imprimir año", "ImprimirAnio", ole_rgb(112, 173, 71)),
+        (135, "Imprimir mes…", "ImprimirMes", ole_rgb(237, 125, 49)),
+    ):
+        crear_boton(excel, ws, x, top, alto, ancho, texto, macro, color)
+        print(f"  botón '{texto}': left={x:.0f} fin={x + ancho:.0f} "
+              f"(límite: {limite:.0f})")
+        assert x + ancho <= limite, f"el botón '{texto}' se sale del ancho útil"
+        x += ancho + 10
 
-    # mini-leyenda de festivos y fines de semana (zona derecha de la fila 2)
-    chip = rng(ws, "Q2:S2")
-    chip.Merge()
-    chip.Value = "Festivo"
-    chip.Interior.Color = COLOR_FESTIVO
-    chip.HorizontalAlignment = -4108
-    chip.VerticalAlignment = -4108
-    chip.Font.Size = 9
-    chip.Font.Bold = True
-    chip.Font.Color = ROJO_OSCURO
-
-    chip = rng(ws, "T2:W2")
-    chip.Merge()
-    chip.Value = "Fin de semana"
-    chip.Interior.Color = COLOR_FINDE
-    chip.HorizontalAlignment = -4108
-    chip.VerticalAlignment = -4108
-    chip.Font.Size = 9
-    chip.Font.Color = GRIS_TEXTO
-
-    rng(ws, "3:3").RowHeight = 24
+    # fila separadora entre la leyenda y los bloques de mes
     rng(ws, "4:4").RowHeight = 8
 
+    rng(ws, "3:3").RowHeight = 24
 
-def crear_boton(excel, ws, ancla, ancho, texto, macro, color):
+
+def crear_boton(excel, ws, izquierda, arriba, alto, ancho, texto, macro, color):
     """Boton con la macro asignada. Intenta boton de formulario y, si falla,
     una forma redondeada con texto."""
-    izquierda = rng(ws, ancla).Left + 2
-    arriba = rng(ws, ancla).Top + 1
-    alto = rng(ws, ancla).Height - 4
-
     # 1) boton de formulario (tiene Caption y OnAction directos)
     try:
         btn = ws.Buttons().Add(izquierda, arriba, ancho, alto)
@@ -281,7 +271,7 @@ def preparar_usuarios(ws):
 # ---------------------------------------------------------------------------
 # hoja Reservas (tercera pestaña)
 # ---------------------------------------------------------------------------
-def preparar_reservas(ws):
+def preparar_reservas(excel, ws):
     rng(ws, "A1:E1").Merge()
     rng(ws, "A1").Value = "RESERVAS DE VACACIONES  ·  2027"
     rng(ws, "A1:E1").Interior.Color = AZUL_OSCURO
@@ -301,6 +291,12 @@ def preparar_reservas(ws):
     rng(ws, "A2").Font.Color = GRIS_TEXTO
     rng(ws, "A2").WrapText = True
     rng(ws, "2:2").RowHeight = 30
+
+    # boton para refrescar el mapa sin cambiar de pestana
+    rng(ws, "3:3").RowHeight = 26
+    crear_boton(excel, ws, rng(ws, "A3").Left + 2, rng(ws, "A3").Top + 2,
+                rng(ws, "A3").Height - 4, 155,
+                "Actualizar calendario", "ActualizarCalendario", AZUL_MEDIO)
 
     cabeceras = ["Usuario", "Fecha inicio", "Fecha fin", "Días", "Notas"]
     for i, txt in enumerate(cabeceras, start=1):
@@ -420,7 +416,7 @@ def main():
 
         preparar_calendario(excel, wsC)
         preparar_usuarios(wsU)
-        preparar_reservas(wsR)
+        preparar_reservas(excel, wsR)
         preparar_festivos(wsF)
 
         # las hojas de datos se imprimen ajustadas al ancho de la pagina
@@ -495,6 +491,18 @@ def main():
         print("A8 final:", repr(rng(wsC, "A8").Value))
         excel.Run("ImprimirAnio")   # deja el area de impresion del anio
         exportar_pdf(wsC, "anio_2027.pdf")
+
+        # ---- comprobar que NO hay actualizacion en vivo: solo por boton ----
+        rng(wsR, "A6").Value = "LUIS"
+        rng(wsR, "B6").Value = serial_excel(datetime.date(2027, 2, 10))
+        rng(wsR, "C6").Value = serial_excel(datetime.date(2027, 2, 10))
+        print("sin boton, K8 (10 febrero):", repr(rng(wsC, "K8").Value),
+              "(esperado '10\\n', sin cambios)")
+        excel.Run("ActualizarCalendario")
+        print("tras ActualizarCalendario, K8:", repr(rng(wsC, "K8").Value),
+              "(esperado '10\\nL')")
+        rng(wsR, "A6:E6").ClearContents()
+        excel.Run("ActualizarCalendario")
 
         wb.SaveAs(XLSM, 52)  # xlOpenXMLWorkbookMacroEnabled
         print("guardado:", XLSM)

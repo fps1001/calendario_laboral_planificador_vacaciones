@@ -3,6 +3,8 @@ Option Explicit
 
 ' Al abrir el archivo se reconstruye y pinta el calendario automaticamente,
 ' de forma que siempre refleje las reservas de la pestana "Reservas".
+' Para refrescarlo despues de cambiar datos, usa el boton
+' "Actualizar calendario".
 Private Sub Workbook_Open()
     On Error Resume Next
     ActualizarCalendario

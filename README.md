@@ -32,9 +32,18 @@ Pestañas:
 
 ## Impresión
 
-- **Imprimir año**: el mapa completo en una página apaisada (A4).
-- **Imprimir mes…**: pide el mes (1-12) y prepara una página grande con el mes,
-  título y leyenda de colores, lista para imprimir.
+- **Imprimir año** y **Imprimir mes…** abren la **vista de impresión de Excel**
+  (con previsualización): ahí eliges impresora —incluido «Microsoft Print to
+  PDF» para sacar un PDF—, formato, orientación y demás ajustes antes de
+  imprimir. No se envía nada directamente a la impresora por defecto.
+- El año sale en una página apaisada (A4) con el mapa completo.
+- El mes prepara una página grande con el mes, título y leyenda de colores.
+
+## Actualización del mapa
+
+El calendario se refresca automáticamente **al abrir el archivo**. Después de
+cambiar datos en *Reservas*, *Usuarios* o *Festivos*, pulsa el botón
+**«Actualizar calendario»** (está en las pestañas *Calendario* y *Reservas*).
 
 ## Contenido de `scripts/` (opcional, para mantenimiento)
 
