@@ -1,0 +1,9 @@
+Attribute VB_Name = "ThisWorkbook"
+Option Explicit
+
+' Al abrir el archivo se reconstruye y pinta el calendario automaticamente,
+' de forma que siempre refleje las reservas de la pestana "Reservas".
+Private Sub Workbook_Open()
+    On Error Resume Next
+    ActualizarCalendario
+End Sub
